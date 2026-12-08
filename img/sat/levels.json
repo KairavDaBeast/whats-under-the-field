@@ -1,0 +1,26 @@
+{
+ "sat-city": {
+  "halfWidthMeters": 4200,
+  "px": [
+   2400,
+   1500
+  ],
+  "metersPerPx": 3.5
+ },
+ "sat-district": {
+  "halfWidthMeters": 1150,
+  "px": [
+   2400,
+   1500
+  ],
+  "metersPerPx": 0.9583333333333334
+ },
+ "sat-stadium": {
+  "halfWidthMeters": 360,
+  "px": [
+   2400,
+   1500
+  ],
+  "metersPerPx": 0.3
+ }
+}

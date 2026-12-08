@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>What's Under the Field?</title>
+<meta name="description" content="Kairav Sapru, Period 5 US History: who paid for Lumen Field, and did SODO and Pioneer Square get anything out of it?">
+<!-- Everything the page needs is in this folder (vendor/), so it also runs from a plain folder with no network. -->
+<link rel="stylesheet" href="vendor/fonts.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/fx.css">
+<script src="vendor/three-bundle.js" defer></script>
+<script src="vendor/gsap.min.js" defer></script>
+<script src="vendor/SplitText.min.js" defer></script>
+<script src="vendor/DrawSVGPlugin.min.js" defer></script>
+<script src="vendor/ScrambleTextPlugin.min.js" defer></script>
+<script src="vendor/Flip.min.js" defer></script>
+<script src="vendor/lenis.min.js" defer></script>
+<script src="data/city.js" defer></script>
+<script src="js/stadium.js" defer></script>
+<script src="js/main.js" defer></script>
+<script src="js/sound.js" defer></script>
+<script src="js/fx.js" defer></script>
+</head>
+<body>
+<canvas id="stage" aria-hidden="true"></canvas>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <filter id="cyano" color-interpolation-filters="sRGB">
+    <feColorMatrix type="matrix" values="0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0.2126 0.7152 0.0722 0 0  0 0 0 1 0"/>
+    <feComponentTransfer><feFuncR type="table" tableValues="0.051 0.914"/><feFuncG type="table" tableValues="0.173 0.941"/><feFuncB type="table" tableValues="0.322 0.957"/></feComponentTransfer>
+  </filter>
+</svg>
+<div class="grid" aria-hidden="true"></div>
+<div id="sat" aria-hidden="true">
+  <img class="s1" src="img/sat/sat-city.jpg" alt="">
+  <img class="s2" src="img/sat/sat-district.jpg" alt="">
+  <img class="s3" src="img/sat/sat-stadium.jpg" alt="">
+  <img class="s4" src="img/sat/sat-field.jpg" alt="">
+  <div class="tone"></div>
+  <div class="shade"></div>
+</div>
+<div class="reticle" id="reticle" aria-hidden="true">
+  <svg viewBox="-100 -100 200 200" style="--u:1">
+    <circle r="62" fill="none" stroke="#e9f0f4" stroke-width=".7" stroke-dasharray="3 2"/>
+    <circle r="2" fill="#e9f0f4"/>
+    <path d="M-100 0H-70M70 0H100M0 -100V-70M0 70V100" stroke="#e9f0f4" stroke-width=".7"/>
+    <path d="M-62 -76V-84M62 -76V-84M-62 -80H62" stroke="#e9f0f4" stroke-width=".6"/>
+    <text class="lbl" id="ret-w" x="0" y="-87" text-anchor="middle">LUMEN FIELD</text>
+    <text class="lbl" x="70" y="-6">47.5952° N</text>
+    <text class="lbl" x="70" y="12">122.3316° W</text>
+  </svg>
+</div>
+<div class="scalebar" id="scalebar" aria-hidden="true">
+  <div class="bar"><div class="ticks"><i></i><i></i><i></i><i></i></div><span id="scale-l">0 ———— 2 KM</span></div>
+  <svg class="north" viewBox="0 0 34 46"><path d="M17 2 L28 34 L17 27 L6 34 Z" fill="none" stroke="#e9f0f4" stroke-width="1.5"/><path d="M17 2 L17 27 L6 34 Z" fill="#e9f0f4"/><text x="17" y="45" text-anchor="middle" font-family="Overpass Mono, monospace" font-size="10" font-weight="700" fill="#e9f0f4">N</text></svg>
+</div>
+
+<div class="slug" id="slug" aria-hidden="true"><p><b id="slug-no"></b><i></i><span id="slug-meta"></span></p><strong id="slug-t"></strong></div>
+
+<header class="hud">
+  <a class="brand" href="#top"><span class="sheetno" id="hud-sheet">G-000</span><span class="ttl">What's Under the Field?</span> <span class="sub">Drawing set · Lumen Field, Seattle</span></a>
+  <div class="tools">
+    <button class="tool" id="btn-keys" title="Presenter tools and keyboard shortcuts">Controls <kbd>?</kbd></button>
+    <button class="tool" id="btn-sources" title="Open the works cited list (MLA)">Sources <kbd>S</kbd></button>
+  </div>
+</header>
+
+<nav class="index" aria-label="Sheet index">
+  <h2>Sheets</h2>
+  <ol>
+    <li><a href="#kickoff" data-ch="kickoff" data-no="G-001"><b>Start</b><span>2026</span><i class="tip">G-001 · General notes</i></a></li>
+    <li><a href="#legend" data-ch="legend" data-no="G-002"><b>Legend</b><span>key</span><i class="tip">G-002 · Themes, skills, symbols</i></a></li>
+    <li><a href="#panel-1" data-ch="panel-1" data-no="A-101"><b><i>1</i><em>Vote</em></b><span>1995–97</span><i class="tip">1 · The Vote</i></a></li>
+    <li><a href="#panel-2" data-ch="panel-2" data-no="A-102"><b><i>2</i><em>Build</em></b><span>1998–02</span><i class="tip">2 · The Build</i></a></li>
+    <li><a href="#panel-3" data-ch="panel-3" data-no="A-103"><b><i>3</i><em>Money</em></b><span>2021–25</span><i class="tip">3 · The Money</i></a></li>
+    <li><a href="#panel-4" data-ch="panel-4" data-no="A-104"><b><i>4</i><em>Neighbors</em></b><span>1999–now</span><i class="tip">4 · The Neighbors</i></a></li>
+    <li><a href="#panel-5" data-ch="panel-5" data-no="A-105"><b><i>5</i><em>Housing</em></b><span>2025–26</span><i class="tip">5 · The housing</i></a></li>
+    <li><a href="#final" data-ch="final" data-no="R-001"><b>Verdict</b><span>final score</span><i class="tip">R-001 · Final score</i></a></li>
+    <li><a href="#questions" data-ch="questions" data-no="RFI"><b>Q&amp;A</b><span>questions</span><i class="tip">Questions</i></a></li>
+  </ol>
+</nav>
+
+<main id="story">
+  <section id="top" class="chapter cover" data-t="0" data-sheet="G-000">
+    <div class="pin">
+      <p class="sat-credit" id="sat-credit">Satellite: USDA NAIP orthoimagery via USGS The National Map · public domain <button type="button" class="cite" data-ref="img-naip">(United States, Department of Agriculture)</button></p>
+      <div class="coverblock">
+        <h1>What's under the field?</h1>
+        <div class="cell rq"><span class="field-l">Research question</span>What was the effect of building and operating Lumen Field on economic activity and community development in Seattle's SODO and Pioneer Square neighborhoods from the 1997 stadium vote to today?</div>
+        <div class="cell meta coverextra">
+          <div><span class="field-l">Drawn by</span>Kairav Sapru</div>
+          <div><span class="field-l">Class</span>Period 5 US History</div>
+          <div><span class="field-l">Sheet</span>G-000 Cover</div>
+        </div>
+        <p class="note coverextra"><b>Note:</b> scroll to zoom from orbit down onto the field. Then click any of the five field sections to flip it and open its sheet.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="kickoff" class="chapter" data-t="1" data-secs="30" data-sheet="G-001">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-kick">
+        <div class="body">
+          <p class="eyebrow"><span>Start here</span><span>The short version</span></p>
+          <h2 id="h-kick">General notes</h2>
+          <ol class="keynotes">
+            <li><span class="kn">1</span><span><span class="date">Feb 8, 2026</span>The Seahawks beat New England <b>29–13</b> to win Super Bowl LX <button type="button" class="cite" data-ref="sres610">(United States, Congress, Senate)</button>.</span></li>
+            <li><span class="kn">2</span><span><span class="date">June 17, 1997</span>Their stadium came down to a statewide vote that passed with <b>51.1%</b> <button type="button" class="cite" data-ref="miner-downes">(Miner and Downes 5)</button>.</span></li>
+            <li><span class="kn">3</span><span><span class="date">Finished 2002</span>The complex cost <b>$430 million</b>, and the public share could not go over $300 million <button type="button" class="cite" data-ref="fs-audit-2024">(<i>Financial Statements</i> [2024] 22)</button>.</span></li>
+            <li><span class="kn">4</span><span><span class="date">Next door</span>Three neighborhoods surround the stadium: Pioneer Square, the Chinatown/International District and the Duwamish industrial area <button type="button" class="cite" data-ref="graham">(Graham)</button>. This project looks at <b>Pioneer Square</b> and at the industrial blocks by the stadiums, which newer sources call <b>SODO</b> <button type="button" class="cite" data-ref="packer">(Packer)</button>.</span></li>
+          </ol>
+          <p class="ask">Who paid for it, and did the neighborhoods next door get anything out of it?</p>
+          <p class="refs">Click a field section on the plan, or press → for the next sheet. Click any citation in parentheses to open that source in the spec book.</p>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence</span><ol><li class="now">2026 Super Bowl</li><li>1997 Vote</li><li>2002 Opens</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>G-001</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="plate">
+          <span class="print" tabindex="0"><img src="img/parade.jpg" alt="Huge crowds fill the streets by King Street Station for the Super Bowl LX parade" loading="lazy"></span>
+          <figcaption><span>Super Bowl LX parade, Feb 11, 2026 <button type="button" class="cite" data-ref="img-parade">(SounderBruce)</button>.</span> <span class="src-tag primary">Primary</span><span class="credit">CC BY-SA 4.0</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="legend" class="chapter" data-t="1" data-secs="20" data-sheet="G-002">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-legend">
+        <div class="body">
+          <p class="eyebrow"><span>How to read this set</span></p>
+          <h2 id="h-legend">Legend</h2>
+          <p class="lede">These are the two class themes and the two thinking skills this project uses, and where each one shows up.</p>
+          <ul class="legend">
+            <li><span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span><div><span class="field-l">Theme 5 · Politics and Power</span>The stadium exists because of votes and deals. Look for the 1995 and 1997 votes and Paul Allen's conditions on <button type="button" class="sheet-link" data-go="panel-1">A-101</button>, the Public Stadium Authority on <button type="button" class="sheet-link" data-go="panel-3">A-103</button>, and the 2025–2026 fight between the city council and a state hearings board on <button type="button" class="sheet-link" data-go="panel-5">A-105</button>.</div></li>
+            <li><span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span><div><span class="field-l">Theme 2 · Work, Exchange, and Technology</span>This is the money side. The public and private deal that paid for the stadium is on <button type="button" class="sheet-link" data-go="panel-2">A-102</button>, the ticket and parking taxes are on <button type="button" class="sheet-link" data-go="panel-3">A-103</button>, and what the economy of the neighborhoods got is on <button type="button" class="sheet-link" data-go="panel-4">A-104</button> and <button type="button" class="sheet-link" data-go="final">R-001</button>.</div></li>
+            <li><span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span><div><span class="field-l">Skill 2.C · A source's point of view</span>Who made a source, why, when and for whom limits how I can use it. That shows in the Primary and Secondary tags and in the "limits" notes in the spec book.</div></li>
+            <li><span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span><div><span class="field-l">Skill 5.B · How one development leads to another</span>Panels 1 to 5 run in order of cause and effect, and the Sequence strip along the bottom of every sheet shows the chain. Panel 5 shows what stayed the same on <button type="button" class="sheet-link" data-go="panel-5">A-105</button>.</div></li>
+          </ul>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence</span><ol><li>G-001 Notes</li><li class="now">G-002 Legend</li><li>A-101 Vote</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>G-002</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="detail plate-detail symkey" aria-label="Symbol key">
+          <div class="head"><span>Symbols used on the sheets</span><span>Key</span></div>
+          <div class="sk"><span class="sym"><span class="kn">1</span></span><span>Keynote. A numbered fact on the sheet.</span></div>
+          <div class="sk"><span class="sym"><span class="dim">36,780</span></span><span>Dimension string. A number that was counted or measured.</span></div>
+          <div class="sk"><span class="sym"><span class="src-tag primary">Primary</span></span><span>Made at the time by the people or agencies involved.</span></div>
+          <div class="sk"><span class="sym"><span class="src-tag secondary">Secondary</span></span><span>Later analysis by historians and economists.</span></div>
+          <div class="sk"><span class="sym"><button type="button" class="cite" data-ref="crowley">(Crowley)</button></span><span>Citation: the author, plus a page number when the copy I read has page numbers. Click one to open its entry in the spec book.</span></div>
+          <div class="sk"><span class="sym tags"><span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span><span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span><span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span><span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><span>A theme or skill at work on that part of a sheet. Click one to come back here.</span></div>
+          <figcaption class="dtag"><span class="bub"><i>0</i><i>G-002</i></span>Legend · symbols</figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-1" class="chapter" data-t="2" data-secs="40" data-sheet="A-101">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-p1">
+        <div class="body">
+          <p class="eyebrow"><span>Panel 1 of 5</span><span>1995–1997</span></p>
+          <h2 id="h-p1">The vote</h2>
+          <p class="lede"><span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span> Referendum 48 passed statewide by 820,364 votes to 783,584, which works out to a margin of <b>36,780 votes</b> <button type="button" class="cite" data-ref="miner-downes">(Miner and Downes 30)</button>.</p>
+          <ol class="keynotes">
+            <li><span class="kn">1</span><span><span class="date">1995</span>King County voters narrowly turn down a bond issue to build a Mariners ballpark and fix up the Kingdome for football (<button type="button" class="cite" data-ref="crowley">Crowley</button>; <button type="button" class="cite" data-ref="schaefer">Schaefer</button>).</span></li>
+            <li><span class="kn">2</span><span><span class="date">After 1995 <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span>Because that plan failed, Seahawks owner Ken Behring threatens to sell or move the team <button type="button" class="cite" data-ref="crowley">(Crowley)</button>.</span></li>
+            <li><span class="kn">3</span><span><span class="date">1997 <span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span></span>Paul Allen says he will not buy the team if voters say no, and he puts $100 million toward the stadium, agrees to pay any cost overruns and pays the $4 million cost of the election <button type="button" class="cite" data-ref="schaefer">(Schaefer)</button>.</span></li>
+            <li><span class="kn">4</span><span>Support was <b>lowest among people who lived closest</b> to the site <button type="button" class="cite" data-ref="horn">(Horn et al.)</button>.</span></li>
+            <li><span class="kn">5</span><span><span class="date">Same year <span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span></span>A book of stadium case studies from other cities argues that teams and stadiums are not a source of local growth or jobs, and since it came out in 1997 and has no Seattle chapter, I only use it for the bigger argument <button type="button" class="cite" data-ref="noll">(Noll and Zimbalist)</button>.</span></li>
+          </ol>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li>1995 Bond fails</li><li>Team may move</li><li class="now">1997 Ref. 48</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>A-101</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="detail ballot plate-detail" id="ballot" aria-label="Detail: the Referendum 48 ballot and result">
+          <div class="head"><span>Ballot question, redrawn · special election</span><span>June 17, 1997</span></div>
+          <div class="q"><b>Referendum Bill 48</b> · a public stadium authority to build and operate a football/soccer stadium and exhibition center <button type="button" class="cite" data-ref="voters-pamphlet">(<i>Voters Pamphlet</i> 4)</button></div>
+          <div class="opts" role="group" aria-label="How would you have voted in 1997?">
+            <button type="button" class="opt yes" value="yes" aria-pressed="false"><span class="oval"></span>Approved <span class="count" data-to="820364">820,364</span></button>
+            <button type="button" class="opt no" value="no" aria-pressed="false"><span class="oval"></span>Rejected <span class="count" data-to="783584">783,584</span></button>
+          </div>
+          <div class="result">
+          <button type="button" class="vote-cover" id="vote-reveal"><b>How would you have voted in 1997?</b><span>Fill in an oval above to vote. Click here or press <kbd>V</kbd> to skip to the count.</span></button>
+          <div class="revcloud"><div class="tally"><div class="y"></div><div class="n"></div><div class="half"></div></div></div>
+          <div class="tally-l"><span>Yes 51.1%</span><span>50% line</span><span>No 48.9%</span></div>
+          <div class="dim">Margin · 36,780 votes</div>
+          <p class="vote-line" id="vote-line" aria-live="polite">Fill in an oval to see which side you would have been on.</p>
+          </div>
+          <p class="fn">Counts from the paper, and the margin and the 48.9% are my own subtraction <button type="button" class="cite" data-ref="miner-downes">(Miner and Downes 30)</button>.</p>
+          <figcaption class="dtag"><span class="bub"><i>1</i><i>A-101</i></span>Detail · ballot result <span class="src-tag secondary">Drawn</span></figcaption>
+        </figure>
+        <figure class="plate small">
+          <span class="print" tabindex="0"><img src="img/kingdome.jpg" alt="The Kingdome's concrete dome beside the Seattle waterfront and skyline, around 1985" loading="lazy"></span>
+          <figcaption><span>The Kingdome around 1985 <button type="button" class="cite" data-ref="img-kingdome">(Seattle Municipal Archives, <i>Kingdome and Skyline</i>).</button></span> <span class="src-tag primary">Primary</span><span class="credit">CC BY 2.0</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-2" class="chapter" data-t="3" data-secs="40" data-sheet="A-102">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-p2">
+        <div class="body">
+          <p class="eyebrow"><span>Panel 2 of 5</span><span>1998–2002</span></p>
+          <h2 id="h-p2">The build</h2>
+          <p class="lede">A <b>$430 million</b> budget covered the stadium, the Exhibition Center and a parking garage <button type="button" class="cite" data-ref="project-budget">("Project Budget")</button>.</p>
+          <figure class="detail" aria-label="Detail: who paid">
+            <div class="split" role="img" aria-label="Public share up to 300 million dollars, private share 130 million">
+              <div class="pub">Public<small>bonds, lottery games, taxes</small></div>
+              <div class="prv">Private<small>First &amp; Goal</small></div>
+            </div>
+            <div class="dims2"><div class="dim">up to $300M</div><div class="dim">$130M</div></div>
+            <p class="fn"><span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span> The budget was $300 million in public money and $130 million from First &amp; Goal <button type="button" class="cite" data-ref="project-budget">("Project Budget")</button>. The public share could not go over $300 million from all state and local sources, and First &amp; Goal had to pay anything above the budget <button type="button" class="cite" data-ref="fs-audit-2024">(<i>Financial Statements</i> [2024] 22)</button>.</p>
+            <figcaption class="dtag"><span class="bub"><i>2</i><i>A-102</i></span>Section · who paid <span class="src-tag primary">Primary</span></figcaption>
+          </figure>
+          <ol class="keynotes">
+            <li><span class="kn">1</span><span><span class="date">Oct 1999</span>The Exhibition Center is dedicated one year after construction began <button type="button" class="cite" data-ref="fs-audit-2024">(<i>Financial Statements</i> [2024] 10)</button>.</span></li>
+            <li><span class="kn">2</span><span><span class="date">Mar 26, 2000 <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span>The Kingdome is imploded, and Allen's construction team goes to work on the site right away <button type="button" class="cite" data-ref="crowley">(Crowley)</button>.</span></li>
+            <li><span class="kn">3</span><span><span class="date">July 20, 2002</span>The new stadium formally opens <button type="button" class="cite" data-ref="crowley">(Crowley)</button>.</span></li>
+          </ol>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li>1999 Hall opens</li><li class="now">2000 Implosion</li><li>2002 Opens</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>A-102</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="plate timeslider" id="timeslider">
+          <div class="box print">
+            <img src="img/aerial/1936.jpg" alt="1936 aerial photo: rail yards and open ground where the stadium stands today" loading="lazy">
+            <img src="img/aerial/1998.jpg" alt="1998 aerial photo: the Kingdome and its parking lots" loading="lazy">
+            <img src="img/aerial/2000.jpg" alt="2000 aerial photo: the Kingdome gone and the stadium site under construction" loading="lazy">
+            <img src="img/aerial/2002.jpg" alt="2002 aerial photo: the new stadium" loading="lazy">
+            <img src="img/aerial/2025.jpg" alt="2025 aerial photo: Lumen Field and new buildings north of it" loading="lazy">
+            <span class="yr" id="ts-year" aria-hidden="true">1936</span>
+          </div>
+          <label class="sr" for="ts-range">Aerial photo year</label>
+          <input type="range" id="ts-range" min="0" max="4" step="1" value="0">
+          <div class="stops" role="group" aria-label="Choose a year"><button class="stop" type="button">1936</button><button class="stop" type="button">1998</button><button class="stop" type="button">2000</button><button class="stop" type="button">2002</button><button class="stop" type="button">2025</button></div>
+          <div class="ts-3d"><button type="button" class="tool" id="ts-3d" aria-pressed="true" title="The 3D model in the middle of the screen shows the same year as the slider">Show in 3D</button><span id="ts-3d-state" aria-live="polite">3D model follows the slider</span></div>
+          <p class="ts-note" id="ts-note" aria-live="polite"></p>
+          <figcaption><span>The same blocks from above, 1936 to 2025 (King County GIS Center <button type="button" class="cite" data-ref="img-kc-1936">[1936]</button>, <button type="button" class="cite" data-ref="img-kc-1998">[1998]</button>, <button type="button" class="cite" data-ref="img-kc-2000">[2000]</button>, <button type="button" class="cite" data-ref="img-kc-2002">[2002]</button>, <button type="button" class="cite" data-ref="img-kc-2025">[2025]</button>).</span> <span class="src-tag primary">Primary</span><span class="credit">Imagery: 1936 King County · 1998 with WA DNR · 2000 and 2002 Space Imaging · 2025 EagleView</span></figcaption>
+        </figure>
+        <figure class="plate small">
+          <span class="print" tabindex="0"><img src="img/implosion.jpg" alt="The Kingdome collapsing in a cloud of dust on March 26, 2000" loading="lazy"></span>
+          <figcaption><span>The Kingdome implosion, Mar 26, 2000 <button type="button" class="cite" data-ref="img-implosion">(Seattle Municipal Archives, <i>Kingdome Implosion</i>).</button></span> <span class="src-tag primary">Primary</span><span class="credit">CC BY 2.0</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-3" class="chapter" data-t="4" data-secs="40" data-sheet="A-103">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-p3">
+        <div class="body">
+          <p class="eyebrow"><span>Panel 3 of 5</span><span>2021–2025</span></p>
+          <h2 id="h-p3">The money</h2>
+          <div class="money">
+            <div>
+              <span class="field-l">Admissions + parking taxes · fiscal year 2023</span>
+              <div class="big" id="money-count">$22,189,838</div>
+            </div>
+            <div class="elev" aria-label="In 100-dollar bills the stack would be about 80 feet tall, by my own math">
+              <div class="stack"></div><div class="vdim"><span>80'-0"<br>in $100s<br>my math</span></div>
+            </div>
+          </div>
+          <figure class="detail years pre" aria-label="Admissions and parking taxes by fiscal year">
+            <div class="row"><span>FY2021</span><div class="bw"><div class="b" style="width:27%"></div><span>$6.8M</span></div></div>
+            <div class="row"><span>FY2022</span><div class="bw"><div class="b" style="width:44.6%"></div><span>$11.2M</span></div></div>
+            <div class="row hl"><span>FY2023</span><div class="bw"><div class="b" style="width:88.2%"></div><span>$22.19M</span></div></div>
+            <div class="row"><span>FY2024</span><div class="bw"><div class="b" style="width:90.2%"></div><span>$22.68M</span></div></div>
+            <div class="row"><span>FY2025</span><div class="bw"><div class="b" style="width:100%"></div><span>$25.15M</span></div></div>
+            <p class="fn"><span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span> Each bar is the admissions and parking tax total the stadium authority reported for that fiscal year (<i>Financial Statements</i> <button type="button" class="cite" data-ref="fs-audit-2022">[2022] 12</button>, <button type="button" class="cite" data-ref="fs-audit-2024">[2024] 12</button>, <button type="button" class="cite" data-ref="fs-audit-2026">[2026] 12</button>).</p>
+            <figcaption class="dtag"><span class="bub"><i>3</i><i>A-103</i></span>Schedule · taxes by year <span class="src-tag primary">Primary</span></figcaption>
+          </figure>
+          <ol class="keynotes">
+            <li><span class="kn">1</span><span><span class="date">Until Jan 2021 <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span>These taxes helped pay off the state's stadium bonds until the bonds were retired in January 2021 <button type="button" class="cite" data-ref="fs-audit-2024">(<i>Financial Statements</i> [2024] 38)</button>, so FY2021 only has part of a year of taxes <button type="button" class="cite" data-ref="fs-audit-2022">(<i>Financial Statements</i> [2022] 12)</button>.</span></li>
+            <li><span class="kn">2</span><span><span class="date">Since 2021 <span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span></span>Now the money goes to the Public Stadium Authority, and state law says it can only pay for <b>major maintenance and modernization of the stadium and event center</b> <button type="button" class="cite" data-ref="fs-audit-2026">(<i>Financial Statements</i> [2026] 40)</button>.</span></li>
+          </ol>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li>2021 Bonds paid</li><li class="now">FY2023</li><li>FY2025</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>A-103</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="detail plate-detail riser" id="riser" data-era="psa" aria-label="Riser diagram: where each ticket and parking tax dollar goes">
+          <div class="head"><span>Where each ticket and parking tax dollar goes</span><span>Riser</span></div>
+          <svg viewBox="0 0 340 256" role="img" aria-label="Riser diagram. Admissions and parking taxes from events at the stadium and event center went to the state to pay off the stadium bonds until January 2021. Since 2021 they go to the Public Stadium Authority, which by state law can only pay for major maintenance and modernization of the stadium and event center. No line connects to SODO or Pioneer Square.">
+            <rect class="bx" x="20" y="4" width="300" height="76"/>
+            <text class="rt" x="30" y="22">PUBLIC STADIUM AUTHORITY</text><text class="rm" x="310" y="22" text-anchor="end">SINCE 2021</text>
+            <text class="rs" x="30" y="40">By state law it can only pay for</text>
+            <text class="rs" x="30" y="55">major maintenance and modernization</text>
+            <text class="rs" x="30" y="70">of the stadium and event center</text>
+            <rect class="bx" x="4" y="118" width="120" height="52"/>
+            <text class="rm" x="4" y="110">UNTIL JAN 2021</text>
+            <text class="rt" x="12" y="136">THE STATE</text>
+            <text class="rs" x="12" y="150">stadium bonds,</text>
+            <text class="rs" x="12" y="163">retired Jan 2021</text>
+            <rect class="bx no" x="222" y="118" width="114" height="52"/>
+            <text class="rt" x="230" y="140">SODO AND</text>
+            <text class="rt" x="230" y="156">PIONEER SQUARE</text>
+            <rect class="bx" x="30" y="210" width="280" height="42"/>
+            <text class="rt" x="40" y="227">ADMISSIONS + PARKING TAXES</text>
+            <text class="rs" x="40" y="242">on events at the stadium and event center</text>
+            <path class="flow f-stem" d="M170 210V144"/>
+            <path class="flow f-bonds" d="M170 144H124"/>
+            <path class="flow f-psa" d="M170 144V80"/>
+            <path class="hd f-psa" d="M164 91L170 80L176 91Z"/>
+            <path class="hd f-bonds" d="M135 138L124 144L135 150Z"/>
+            <path class="valve" d="M140 137L154 151V137L140 151Z"/>
+            <circle class="jn" cx="170" cy="144" r="3.5"/>
+            <g class="kb"><circle cx="147" cy="120" r="9"/><text x="147" y="124" text-anchor="middle">1</text></g>
+            <g class="kb"><circle cx="189" cy="110" r="9"/><text x="189" y="114" text-anchor="middle">2</text></g>
+            <path class="stub" d="M222 144H197M197 137V151"/>
+            <path class="rx" d="M179 139L189 149M189 139L179 149"/>
+            <text class="rm rr" x="222" y="110">NO CONNECTION</text>
+          </svg>
+          <div class="seg" role="group" aria-label="Which years flow in the diagram"><button type="button" class="tool" value="bonds" aria-pressed="false">1 · Until Jan 2021</button><button type="button" class="tool" value="psa" aria-pressed="true">2 · Since 2021</button></div>
+          <p class="fn"><span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span> King County collects admissions and parking taxes on events at the stadium and event center <button type="button" class="cite" data-ref="fs-audit-2024">(<i>Financial Statements</i> [2024] 22)</button>. State law limits that money to major maintenance and modernization of the stadium and event center, so I drew no line to SODO or Pioneer Square <button type="button" class="cite" data-ref="fs-audit-2026">(<i>Financial Statements</i> [2026] 40)</button>.</p>
+          <figcaption class="dtag"><span class="bub"><i>3B</i><i>A-103</i></span>Riser · where the taxes go <span class="src-tag primary">Primary</span></figcaption>
+        </figure>
+        <figure class="plate small">
+          <span class="print" tabindex="0"><img src="img/north.jpg" alt="A full stadium with the downtown skyline beyond the open north end" loading="lazy"></span>
+          <figcaption><span>The stadium in 2009, when it was called Qwest Field <button type="button" class="cite" data-ref="img-north">(Bromage)</button>.</span> <span class="src-tag primary">Primary</span><span class="credit">CC BY-SA 2.0</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-4" class="chapter" data-t="5" data-secs="40" data-sheet="A-104">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-p4">
+        <div class="body">
+          <p class="eyebrow"><span>Panel 4 of 5</span><span>1999–now</span></p>
+          <h2 id="h-p4">The neighbors</h2>
+          <p class="lede">Three neighborhoods surround the stadium <button type="button" class="cite" data-ref="graham">(Graham)</button>. What did they get?</p>
+          <div class="dim">$6.1M fund · 1999 to 2006 · 100+ projects</div>
+          <div class="cols stack">
+            <div>
+              <h3>What was done <span class="src-tag primary">Primary</span> <span class="key-tag" data-key="wxt" title="Theme 2, Work, Exchange, and Technology: who paid and what the local economy got. Click for the legend.">WXT</span></h3>
+              <p>The <b>South Downtown Foundation</b> was set up in 1999 to manage the mitigation money from First &amp; Goal <button type="button" class="cite" data-ref="graham">(Graham)</button>. It used <b>$6.1 million</b> on more than <b>100 community projects</b> and then dissolved in March 2006 <button type="button" class="cite" data-ref="cic-mitigation">("Community Involvement")</button>.</p>
+              <p><span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span> That last source is the stadium authority's own page, so it has a reason to make its program look good <button type="button" class="cite" data-ref="cic-mitigation">("Community Involvement")</button>.</p>
+            </div>
+            <div>
+              <h3>What studies found <span class="src-tag secondary">Secondary</span> <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></h3>
+              <p>People interviewed for a 2007 report for the city said events fill up the parking and that sports fans tend not to shop at local businesses in the Chinatown-International District and Little Saigon <button type="button" class="cite" data-ref="bhc">(BHC Consultants and Property Counselors 21)</button>. <span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span> The report says its interviews were informal and were not a statistically valid sample <button type="button" class="cite" data-ref="bhc">(BHC Consultants and Property Counselors 17)</button>.</p>
+              <p>Homes near the site were valued slightly lower after the vote <button type="button" class="cite" data-ref="miner-downes">(Miner and Downes 24)</button>. Condo values within a mile of the stadium fell after the Sounders joined MLS in 2009 <button type="button" class="cite" data-ref="joshi">(Joshi et al.)</button>.</p>
+            </div>
+          </div>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li class="now">1999 Fund</li><li>2006 Closes</li><li>2009 MLS</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>A-104</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="plate mapfig">
+          <svg viewBox="-760 -800 1240 1340" role="img" aria-label="Plan: Pioneer Square, the Chinatown-International District, SODO and the port around the stadium">
+            <defs>
+              <pattern id="h-diag" width="26" height="26" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><path d="M0 0V26" stroke="#e9f0f4" stroke-width="3" opacity=".45"/></pattern>
+              <pattern id="h-cross" width="30" height="30" patternUnits="userSpaceOnUse"><path d="M0 15H30M15 0V30" stroke="#e9f0f4" stroke-width="2.5" opacity=".35"/></pattern>
+              <pattern id="h-dot" width="26" height="26" patternUnits="userSpaceOnUse"><circle cx="13" cy="13" r="3.4" fill="#e9f0f4" opacity=".45"/></pattern>
+              <pattern id="h-water" width="60" height="22" patternUnits="userSpaceOnUse"><path d="M0 11q15 -10 30 0t30 0" fill="none" stroke="#a9c6e2" stroke-width="2" opacity=".55"/></pattern>
+            </defs>
+            <rect x="-760" y="-800" width="1240" height="1340" fill="#0d2c52"/>
+            <path d="M-760 -800 H-430 L-415 -560 L-600 -250 L-746 0 V540 H-760 Z" fill="url(#h-water)"/>
+            <text x="-690" y="-420" font-family="Overpass Mono, monospace" font-size="40" fill="#a9c6e2" transform="rotate(-72 -690 -420)">ELLIOTT BAY</text>
+            <g class="hood" data-hood="pioneer" tabindex="0" role="button" aria-label="Pioneer Square"><path d="M-415 -800 H148 V-150 H-315 V-560 Z" fill="url(#h-diag)" fill-opacity=".6" stroke="#e9f0f4" stroke-width="3"/><text x="-290" y="-600" font-family="Archivo, sans-serif" font-stretch="62%" font-weight="900" font-size="78" fill="#e9f0f4">PIONEER</text><text x="-290" y="-525" font-family="Archivo, sans-serif" font-stretch="62%" font-weight="900" font-size="78" fill="#e9f0f4">SQUARE</text></g>
+            <g class="hood" data-hood="cid" tabindex="0" role="button" aria-label="Chinatown-International District"><path d="M148 -800 H480 V-250 H148 Z" fill="url(#h-cross)" fill-opacity=".6" stroke="#e9f0f4" stroke-width="3"/><text x="176" y="-620" font-family="Archivo, sans-serif" font-stretch="62%" font-weight="900" font-size="60" fill="#e9f0f4">CHINATOWN-</text><text x="176" y="-560" font-family="Archivo, sans-serif" font-stretch="62%" font-weight="900" font-size="60" fill="#e9f0f4">INT'L DIST.</text></g>
+            <g class="hood" data-hood="sodo" tabindex="0" role="button" aria-label="SODO"><path d="M-315 300 H480 V540 H-315 Z" fill="url(#h-dot)" fill-opacity=".6" stroke="#e9f0f4" stroke-width="3"/><text x="230" y="460" font-family="Archivo, sans-serif" font-stretch="62%" font-weight="900" font-size="90" fill="#e9f0f4">SODO</text></g>
+            <g class="hood" data-hood="port" tabindex="0" role="button" aria-label="Port of Seattle Terminal 46"><path d="M-746 -250 H-330 V330 H-746 Z" fill="#12396a" fill-opacity=".8" stroke="#e9f0f4" stroke-width="3"/><text x="-712" y="50" font-family="Overpass Mono, monospace" font-weight="700" font-size="40" fill="#e9f0f4">PORT · T-46</text></g>
+            <g stroke="#e9f0f4" stroke-width="2" opacity=".75"><path d="M-315 -560 V540 M-193 -800 V540 M-122 -800 V-140 M-122 140 V540 M194 -800 V540"/><path d="M-415 -745 H480 M-315 -349 H480 M-315 307 H480"/></g>
+            <path d="M148 -800 V540" stroke="#e9f0f4" stroke-width="5" stroke-dasharray="26 12"/>
+            <g class="ml" font-family="Overpass Mono, monospace" font-size="40" fill="#a9c6e2">
+              <text x="-205" y="110" transform="rotate(-90 -205 110)">1ST AVE S</text><text x="208" y="-226" transform="rotate(90 208 -226)">4TH AVE S</text><text x="-110" y="-362">S KING ST</text><text x="-405" y="-756">YESLER</text>
+              <text x="156" y="40" transform="rotate(90 156 40)">RAIL</text><text x="72" y="352">S ROYAL BROUGHAM</text>
+            </g>
+            <rect x="-110" y="-336" width="99" height="70" fill="none" stroke="#e9f0f4" stroke-width="3"/><rect x="15" y="-335" width="62" height="69" fill="none" stroke="#e9f0f4" stroke-width="3"/>
+            <rect x="-28" y="-775" width="40" height="36" fill="#e9f0f4"/><text class="ml" x="22" y="-754" font-family="Overpass Mono, monospace" font-size="40" fill="#e9f0f4">SMITH TOWER</text>
+            <rect x="-118" y="132" width="124" height="166" fill="none" stroke="#e9f0f4" stroke-width="3"/><rect x="8" y="128" width="70" height="160" fill="none" stroke="#e9f0f4" stroke-width="3"/>
+            <rect x="-178" y="320" width="236" height="204" rx="30" fill="#12396a" stroke="#e9f0f4" stroke-width="3"/><text x="-60" y="414" text-anchor="middle" font-family="Overpass Mono, monospace" font-size="40" fill="#e9f0f4">T-MOBILE</text><text x="-60" y="462" text-anchor="middle" font-family="Overpass Mono, monospace" font-size="40" fill="#e9f0f4">PARK</text>
+            <rect x="-115" y="-124" width="229" height="255" rx="60" fill="#e9f0f4"/><rect x="-24" y="-55" width="48.8" height="110" fill="#0d2c52"/>
+            <text class="ml" x="-115" y="-164" font-family="Overpass Mono, monospace" font-size="40" font-weight="700" fill="#e9f0f4">LUMEN FIELD</text>
+            <circle cx="0" cy="0" r="805" fill="none" stroke="#ff8a73" stroke-width="5" stroke-dasharray="20 14"/>
+            <text class="ml" x="-750" y="520" font-family="Overpass Mono, monospace" font-size="40" font-weight="700" fill="#ff8a73">RED RING = ½ MILE</text>
+          </svg>
+          <div class="hoodcard">
+            <span class="print" tabindex="0"><img id="hood-img" src="img/pioneer.jpg" alt="Pioneer Square park with its iron pergola and the Smith Tower"></span>
+            <p id="hood-note"></p>
+            <span class="credit" id="hood-credit"></span>
+          </div>
+          <figcaption><span>Plan drawn for this project, roughly to scale. Tap a neighborhood. The condo study measured out to one mile from the stadium, which is twice the red ring <button type="button" class="cite" data-ref="joshi">(Joshi et al.)</button>. Photos (Mabel, <button type="button" class="cite" data-ref="img-pioneer"><i>Seattle - Pioneer Square Park 02</i></button>, <button type="button" class="cite" data-ref="img-cid"><i>Seattle - Chinatown Gate 11</i></button>, <button type="button" class="cite" data-ref="img-sodo"><i>Seattle - Sodo Rail Yard 02</i></button>).</span> <span class="src-tag secondary">Drawn</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="panel-5" class="chapter" data-t="6" data-secs="40" data-sheet="A-105">
+    <div class="pin">
+      <article class="sheet" aria-labelledby="h-p5">
+        <div class="body">
+          <p class="eyebrow"><span>Panel 5 of 5</span><span>2025–2026</span></p>
+          <h2 id="h-p5">The housing</h2>
+          <p class="lede">Housing next to the stadiums has been argued about for decades, and in March 2025 the fight came back <button type="button" class="cite" data-ref="packer">(Packer)</button>.</p>
+          <ol class="keynotes">
+            <li><span class="kn">1</span><span><span class="date">Mar 2025 · council votes 6–3 <span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span></span>Seattle allows housing in a small stretch of northern SoDo near the stadiums, up to 990 homes <button type="button" class="cite" data-ref="packer">(Packer)</button>. The Port of Seattle and industrial groups oppose it <button type="button" class="cite" data-ref="packer">(Packer)</button>.</span></li>
+            <li><span class="kn">2</span><span><span class="date">Nov 2025 · state board <span class="key-tag" data-key="pce" title="Theme 5, Politics and Power: votes, laws and who gets to decide. Click for the legend.">PCE</span></span>The Growth Management Hearings Board rules that the ordinance is invalid <button type="button" class="cite" data-ref="black">(Black)</button>.</span></li>
+            <li><span class="kn">3</span><span><span class="date">May 12, 2026 · repeal</span>The council votes unanimously to repeal the 2025 law <button type="button" class="cite" data-ref="black">(Black)</button>.</span></li>
+          </ol>
+          <div class="dim spaced">14 months · Mar 2025 to May 2026</div>
+          <p class="lede"><span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span> <b>What stayed the same:</b> after the repeal, the stadium district is again off limits to new apartments <button type="button" class="cite" data-ref="black">(Black)</button>.</p>
+          <p class="fn"><span class="key-tag" data-key="2c" title="Skill 2.C: a source's point of view, purpose, situation and audience limit how it can be used. Click for the legend.">2.C</span> Packer writes for a site that supports more housing, and his article came out before the board ruled, so I use Black for how it ended (<button type="button" class="cite" data-ref="packer">Packer</button>; <button type="button" class="cite" data-ref="black">Black</button>).</p>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li>2025 Vote</li><li>2025 Struck</li><li class="now">2026 Repeal</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>A-105</b></div>
+        </aside>
+      </article>
+      <aside class="plates">
+        <figure class="plate">
+          <span class="print" tabindex="0"><img src="img/port.jpg" alt="A container crane in front of the stadium's roof arch" loading="lazy"></span>
+          <figcaption><span>A container crane beside the stadium in 2008 <button type="button" class="cite" data-ref="img-port">(Ramirez)</button>.</span> <span class="src-tag primary">Primary</span><span class="credit">CC BY 2.0</span></figcaption>
+        </figure>
+        <figure class="plate small">
+          <span class="print" tabindex="0"><img src="img/northlot.jpg" alt="The Wave tower beside the stadium" loading="lazy"></span>
+          <figcaption><span>The Wave, a tower next to the stadium, in 2017 <button type="button" class="cite" data-ref="img-wave">(Mabel, <i>Seattle - The Wave 02</i>).</button></span> <span class="src-tag primary">Primary</span><span class="credit">CC BY 4.0</span></figcaption>
+        </figure>
+      </aside>
+    </div>
+  </section>
+
+  <section id="final" class="chapter review" data-t="7" data-secs="30" data-sheet="R-001">
+    <div class="pin">
+      <article class="sheet" id="board" aria-labelledby="h-final">
+        <div class="body">
+          <p class="eyebrow"><span>Verdict</span><span>Reviewed against the 1997 voters' pamphlet · RCW 43.99N</span></p>
+          <div class="rtop">
+            <h2 id="h-final">Final score</h2>
+            <div class="rview">
+              <div class="seg" id="rview" role="group" aria-label="How to list the promises"><button type="button" class="tool" value="order" aria-pressed="true">In order</button><button type="button" class="tool" value="who" aria-pressed="false">By who it was for</button></div>
+              <p class="rview-note" id="rview-note" hidden>Grouped by who each promise was for, the four Kept stamps land with the team, fans and taxpayers and the four Partly kept stamps land with the workers, youth and neighborhoods.</p>
+            </div>
+          </div>
+          <div class="rgrid">
+          <div class="rleft">
+          <div class="answer"><span class="field-l">Answer to the research question</span><span id="answer-text"></span></div>
+          <div class="tally-row" id="tot"></div>
+          <p class="bottomline" id="bottomline"></p>
+          </div>
+          <div class="rtable" role="table" aria-label="1997 promises reviewed against the sources">
+            <div class="rhead" role="row"><span>Item</span><span>Promised in 1997</span><span>What the sources show</span><span>Review stamp</span></div>
+            <div id="rows"></div>
+            <p class="rhint">Click a row to read its evidence. Every fact there ends with its citation, and sentences that start with I are my own notes.</p>
+          </div>
+          </div>
+        </div>
+        <aside class="tb" aria-label="Title block">
+          <div class="rev"><span class="l">Sequence <span class="key-tag" data-key="5b" title="Skill 5.B: how one development relates to another (cause and effect, continuity and change). Click for the legend.">5.B</span></span><ol><li>1997 Promised</li><li class="now">2026 Reviewed</li></ol></div>
+          <div class="no"><span class="l sr">Sheet</span><b>R-001</b></div>
+        </aside>
+      </article>
+    </div>
+  </section>
+
+  <section id="questions" class="chapter rfi" data-t="8" data-secs="80" data-sheet="RFI">
+    <div class="pin">
+      <div class="rfiblock">
+        <div class="rfi-head">
+          <div class="no"><span class="field-l">Request for information</span><b>RFI-001</b></div>
+          <div><span class="field-l">Project</span>What's under the field?</div>
+          <div><span class="field-l">To</span>Period 5</div>
+          <div><span class="field-l">From</span>K. Sapru</div>
+        </div>
+        <div class="rfi-f rfi-q"><h2>Questions?</h2></div>
+        <div class="acts">
+          <button class="tool" data-open-sources>Open the sources</button>
+          <a class="tool" href="#kickoff">Back to the start</a>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+<footer class="endnote">
+  Kairav Sapru · Period 5 US History. The 3D stadium, plan, ballot and charts are drawn in code. Satellite imagery is USDA NAIP orthoimagery from The National Map, public domain <button type="button" class="cite" data-ref="img-naip">(United States, Department of Agriculture)</button>. Photos are from Wikimedia Commons and are listed as figures in the spec book. Not an official Seahawks or Lumen Field site.
+</footer>
+
+<div class="scrim" id="scrim"></div>
+<aside class="specbook" id="pressbox" aria-label="Spec book: sources" aria-hidden="true">
+  <header>
+    <h2>Sources<span>Spec book · works cited, MLA 9th edition</span></h2>
+    <button class="tool" id="close-sources">Close <kbd>Esc</kbd></button>
+  </header>
+  <div class="body" id="sources-body"></div>
+</aside>
+
+<div class="timer" id="timer"><div class="lab"><span>Segment</span><b id="timer-label">Kickoff</b></div><span id="timer-val">0:30</span></div>
+<div class="keys" id="keys" hidden>
+  <div class="k">
+    <h2>Controls</h2>
+    <div class="ktools">
+      <button class="tool" id="btn-presenter" aria-pressed="false" title="Presenter mode: bigger text and a segment timer">Presenter <kbd>P</kbd></button>
+      <button class="tool" id="btn-sound" aria-pressed="false" title="Sound effects on or off">Sound <kbd>M</kbd></button>
+      <button class="tool" id="btn-redline" aria-pressed="false" title="Redline marker: draw on the screen while presenting">Redline <kbd>R</kbd></button>
+    </div>
+    <dl>
+      <dt>→ Space PgDn</dt><dd>Next sheet</dd>
+      <dt>← PgUp</dt><dd>Previous sheet</dd>
+      <dt>0 · 1–5</dt><dd>General notes · panels 1–5</dd>
+      <dt>L</dt><dd>Legend: themes, skills, symbols</dd>
+      <dt>F · Q</dt><dd>Final score · questions</dd>
+      <dt>V</dt><dd>Reveal the 1997 vote count (on A-101)</dd>
+      <dt>Click a section</dt><dd>Flip that field panel open</dd>
+      <dt>S</dt><dd>Sources (spec book)</dd>
+      <dt>P · T</dt><dd>Presenter mode · segment timer</dd>
+      <dt>M · R</dt><dd>Sound effects · redline marker (draw on screen)</dd>
+      <dt>F11</dt><dd>Full screen. Turn it on before you present so every sheet shows at full size</dd>
+      <dt>Esc</dt><dd>Close</dd>
+    </dl>
+  </div>
+</div>
+</body>
+</html>
