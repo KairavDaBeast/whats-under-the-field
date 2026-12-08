@@ -6,6 +6,15 @@
 <title>What's Under the Field?</title>
 <meta name="description" content="Kairav Sapru, Period 5 US History: who paid for Lumen Field, and did SODO and Pioneer Square get anything out of it?">
 <!-- Everything the page needs is in this folder (vendor/), so it also runs from a plain folder with no network. -->
+<script>
+// Motion is on unless the viewer turns it off in Controls (or opens the page with ?motion=off). The computer's own
+// "reduce motion" setting is not followed: managed school laptops often have it switched on for everyone.
+(function () {
+  var q = /[?&]motion=(on|off)/.exec(location.search), s = null;
+  try { s = localStorage.getItem('lf-motion'); } catch (e) { /* private mode */ }
+  if (q ? q[1] === 'off' : s === 'off') document.documentElement.classList.add('reduce-motion');
+})();
+</script>
 <link rel="stylesheet" href="vendor/fonts.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/fx.css">
@@ -511,6 +520,7 @@
       <button class="tool" id="btn-presenter" aria-pressed="false" title="Presenter mode: bigger text and a segment timer">Presenter <kbd>P</kbd></button>
       <button class="tool" id="btn-sound" aria-pressed="false" title="Sound effects on or off">Sound <kbd>M</kbd></button>
       <button class="tool" id="btn-redline" aria-pressed="false" title="Redline marker: draw on the screen while presenting">Redline <kbd>R</kbd></button>
+      <button class="tool" id="btn-motion" aria-pressed="false" title="Turn the animations off or back on (reloads the page)">Less motion</button>
     </div>
     <dl>
       <dt>→ Space PgDn</dt><dd>Next sheet</dd>

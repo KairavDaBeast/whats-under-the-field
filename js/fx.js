@@ -190,7 +190,7 @@
     $$('.specbook .body').forEach(function (n) { n.setAttribute('data-lenis-prevent', ''); });
     try {
       lenis = new window.Lenis({ duration: 1.2, easing: function (t) { return Math.min(1, 1.001 - Math.pow(2, -10 * t)); }, smoothWheel: true, autoRaf: false,
-        prevent: function (n) { return !!n.matches && n.matches('.sheet .body') && n.scrollHeight > n.clientHeight + 1; } });
+        prevent: function (n) { return !!n.matches && n.matches('.sheet .body') && n.scrollHeight > n.clientHeight + 8; } });
     } catch (e) { lenis = null; }
   }
   function cancelGlide() { if (glideId) cancelAnimationFrame(glideId); glideId = 0; glideHold = 0; }

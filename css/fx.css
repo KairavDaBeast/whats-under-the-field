@@ -75,6 +75,4 @@ html.fx-cursor-hide, html.fx-cursor-hide * { cursor: none !important; }
 @media (hover: none), (pointer: coarse) {
   .fx-cur, .fx-callouts { display: none !important; }
 }
-@media (prefers-reduced-motion: reduce) {
-  .fx-callouts, .fx-cur, .fx-note { transition: none !important; }
-}
+.reduce-motion .fx-callouts, .reduce-motion .fx-cur, .reduce-motion .fx-note { transition: none !important; }

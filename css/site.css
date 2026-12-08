@@ -80,7 +80,7 @@ body.no-webgl #stage { display: none; }
 /* ---------- story ---------- */
 main { position: relative; z-index: 10; pointer-events: none; }
 .chapter { position: relative; min-height: 220vh; }
-.chapter > .pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, 600px) minmax(60px, 1fr) minmax(0, 360px); grid-template-areas: "sheet . plates"; align-items: center; column-gap: 28px; padding: calc(var(--hud-h) + 18px) calc(var(--index-w) + 24px) 22px var(--gutter); pointer-events: none; }
+.chapter > .pin { position: sticky; top: 0; height: 100vh; display: grid; grid-template-columns: minmax(0, calc(600px * var(--cw, 1))) minmax(60px, 1fr) minmax(0, calc(360px * var(--cw, 1))); grid-template-areas: "sheet . plates"; align-items: center; column-gap: 28px; padding: calc(var(--hud-h) + 18px) calc(var(--index-w) + 24px) 22px var(--gutter); pointer-events: none; }
 .chapter > .pin > * { pointer-events: auto; }
 
 /* ---------- cover (satellite) ---------- */
@@ -490,14 +490,14 @@ h3 .src-tag { margin-left: 6px; vertical-align: 3px; }
 }
 /* ---------- short screens (a browser window that is not full screen): each sheet and its plates scale down to fit ---------- */
 @media (min-width: 821px) and (max-height: 900px) {
-  .chapter > .pin { --z: .93; }
+  .chapter > .pin { --z: .93; --cw: .95; } /* --cw: the columns narrow too, so the middle stays open for the 3D model */
   .chapter > .pin > .sheet, .chapter > .pin > .plates { zoom: var(--z); }
   .chapter > .pin > .sheet { max-height: calc((100vh - var(--hud-h) - 40px) / var(--z)); }
   .chapter > .pin > .plates { max-height: calc((100vh - var(--hud-h) - 34px) / var(--z)); }
 }
-@media (min-width: 821px) and (max-height: 840px) { .chapter > .pin { --z: .86; } }
-@media (min-width: 821px) and (max-height: 760px) { .chapter > .pin { --z: .78; } }
-@media (min-width: 821px) and (max-height: 690px) { .chapter > .pin { --z: .7; } }
+@media (min-width: 821px) and (max-height: 840px) { .chapter > .pin { --z: .86; --cw: .9; } }
+@media (min-width: 821px) and (max-height: 760px) { .chapter > .pin { --z: .78; --cw: .85; } }
+@media (min-width: 821px) and (max-height: 690px) { .chapter > .pin { --z: .7; --cw: .79; } }
 /* the final score sheet is the tallest: one more step where it is tight */
 @media (min-width: 821px) and (max-height: 640px), (min-width: 821px) and (max-width: 1100px) {
   .review > .pin > .sheet { zoom: calc(var(--z, 1) * .9); max-height: calc((100vh - var(--hud-h) - 40px) / (var(--z, 1) * .9)); }
@@ -558,9 +558,7 @@ h3 .src-tag { margin-left: 6px; vertical-align: 3px; }
   .rgroup { flex-wrap: wrap; }
 }
 @media (max-width: 480px) { .brand .ttl { display: none; } }
-@media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { animation: none !important; transition-duration: .01ms !important; }
-}
+.reduce-motion *, .reduce-motion *::before, .reduce-motion *::after { animation: none !important; transition-duration: .01ms !important; }
 
 /* ---------- stage mode (desktop, set by main.js): sheets are fixed to the screen and scroll position drives them ----------
    Leaving a sheet: its plates slide off to the right, then the sheet slides off to the left. The table is clear while the

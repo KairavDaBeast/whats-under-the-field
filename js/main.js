@@ -3,7 +3,7 @@
   'use strict';
   const $ = (s, r = document) => r.querySelector(s);
   const $$ = (s, r = document) => Array.from(r.querySelectorAll(s));
-  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const reduced = document.documentElement.classList.contains('reduce-motion'); // set in index.html: the viewer's own choice, not the computer's setting
   const params = new URLSearchParams(location.search);
   const shot = params.get('shot');
 
@@ -457,7 +457,7 @@
   function canScrollInside(t, dy) {
     for (let n = t; n && n.nodeType === 1 && n !== document.body; n = n.parentElement) {
       if (!n.matches('.sheet .body, .specbook .body')) continue;
-      if (n.scrollHeight > n.clientHeight + 1 && (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return true;
+      if (n.scrollHeight > n.clientHeight + 8 && (dy > 0 ? n.scrollTop + n.clientHeight < n.scrollHeight - 1 : n.scrollTop > 0)) return true;
     }
     return false;
   }
@@ -929,6 +929,11 @@
     toggleTimer(on);
   }
   $('#btn-presenter').addEventListener('click', togglePresenter);
+  $('#btn-motion').setAttribute('aria-pressed', String(reduced));
+  $('#btn-motion').addEventListener('click', () => {
+    try { localStorage.setItem('lf-motion', reduced ? 'on' : 'off'); } catch (err) { /* private mode: the link below still works */ }
+    location.replace(location.pathname + '?motion=' + (reduced ? 'on' : 'off') + location.hash);
+  });
   const keys = $('#keys');
   $('#btn-keys').addEventListener('click', () => (keys.hidden = !keys.hidden));
   keys.addEventListener('click', () => (keys.hidden = true));
