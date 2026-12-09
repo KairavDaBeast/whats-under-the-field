@@ -620,17 +620,24 @@
     ts3dState.textContent = none ? 'No 3D on this screen, photos only' : !ts3d ? 'Off, photos only' : msg || '3D model follows the slider';
   }
   // year = one of the slider years, or null to put today's stadium back; hold = ms until it goes back by itself
-  const BUILD_MS = 6400; // going from 1936 to 1998 the model builds the Kingdome first (BUILD_T in js/stadium.js)
-  let site3dYear = null, buildLblT = 0;
+  // Going forward one year at a time, the model plays the stage in between: the yards are cleared and the Kingdome is
+  // built, it comes down and the site is cleared, the new stadium goes up (js/stadium.js; siteDur gives each length).
+  const STAGE = { 1936: 'going back to 1936', 1998: 'building the Kingdome', 2000: 'the Kingdome comes down', 2002: 'building the new stadium', 2025: 'building the new stadium' };
+  let site3dYear = null, siteAnimMs = 0, buildLblT = 0;
   function site3D(year, hold, msg) {
     clearTimeout(siteT); clearTimeout(buildLblT);
     const y = ts3d ? year : null, has3d = !!(scene && typeof scene.setSiteYear === 'function');
-    const building = has3d && !reduced && y === 1998 && site3dYear === 1936;
-    if (has3d) { try { scene.setSiteYear(y); } catch (err) { /* photos still work */ } }
+    siteAnimMs = 0;
+    if (has3d) {
+      try {
+        if (y && typeof scene.siteDur === 'function') siteAnimMs = scene.siteDur(site3dYear, y) * 1000;
+        scene.setSiteYear(y);
+      } catch (err) { siteAnimMs = 0; /* photos still work */ }
+    }
     site3dYear = y;
-    label3D(building ? '3D model: building the Kingdome' : y ? '3D model is showing ' + y : msg);
-    if (building) buildLblT = setTimeout(() => label3D('3D model is showing 1998'), BUILD_MS);
-    if (y && hold) siteT = setTimeout(() => site3D(null, 0, '3D model is back to today'), hold + (building ? BUILD_MS : 0));
+    label3D(siteAnimMs ? '3D model: ' + STAGE[y] : y ? '3D model is showing ' + y : msg);
+    if (siteAnimMs) buildLblT = setTimeout(() => label3D('3D model is showing ' + y), siteAnimMs);
+    if (y && hold) siteT = setTimeout(() => site3D(null, 0, '3D model is back to today'), hold + siteAnimMs);
   }
   let autoRun = 0;
   function stopAuto() { autoRun++; autoT.forEach(clearTimeout); autoT = []; }
@@ -668,13 +675,17 @@
     (function wait() {
       if (run !== autoRun || tsPlayed) return;
       if (stage && window.LF.vis('panel-2') < 0.98) { requestAnimationFrame(wait); return; }
-      // with the 3D model each year waits for the one before it to finish: the Kingdome is built, comes down, the stadium goes up
-      const with3d = ts3d && !!(scene && typeof scene.setSiteYear === 'function');
-      const at = with3d ? [0, 2200, 3800 + BUILD_MS, 9000 + BUILD_MS, 12800 + BUILD_MS] : [0, 2000, 4000, 6000, 8000];
-      autoT = at.map((ms, k) => setTimeout(() => {
+      // each year waits until the model has finished the stage that leads to it, then rests a moment
+      const HOLD = [900, 1200, 900, 1200, 1500];
+      const next = (k) => {
+        if (run !== autoRun) return;
+        siteAnimMs = 0;
         setYear(k, 'auto');
-        if (k === 4) { autoT = []; tsPlayed = true; siteT = setTimeout(() => site3D(null, 0, '3D model is back to today'), 2500); }
-      }, (stage ? 900 : 2400) + ms));
+        const rest = siteAnimMs + HOLD[k];
+        if (k === 4) { autoT = []; tsPlayed = true; siteT = setTimeout(() => site3D(null, 0, '3D model is back to today'), rest); }
+        else autoT = [setTimeout(() => next(k + 1), rest)];
+      };
+      autoT = [setTimeout(() => next(0), stage ? 900 : 2400)];
     })();
   }
 

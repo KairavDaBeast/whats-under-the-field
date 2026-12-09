@@ -70,7 +70,7 @@
     var time = 0, lastNow = 0, raf = 0, timer = 0, disposed = false;
     var story = 0, pointer = { x: 0, y: 0 }, camPos = new V3(), camLook = new V3(), camUp = new V3(0, 0, -1), first = true;
     var topHalf = 225, TILT = 30 * Math.PI / 180, LOOK_Y = 3;
-    var siteYear = null, siteStartT = 0, siteRelax = false, implode = null, rise = null, build = null, driftAmt = 0;
+    var siteYear = null, siteStartT = 0, siteRelax = false, implode = null, build = null, lumen = null, rewind = null, driftAmt = 0;
     var hovered = null, hoverFns = [], pickFns = [], downAt = null, sweepOn = false;
     var PROPS = [null, null, null, null, null];           // per-panel living-prop loops: { step(u), finish() }
 
@@ -780,6 +780,33 @@
       else e.material = on ? LINE_HOT : (o.userData.line || LINE);
     }
 
+    // ---------- build planes: the stadium and the city massing can each be shown only up to a height, so a site year can
+    // grow them from the ground (construction) or take them back down. A material that something else also uses is
+    // cloned first, so nothing outside the group is ever cut.
+    var BIG = 1e5;
+    var stadPlane = new THREE.Plane(new V3(0, -1, 0), BIG), cityPlane = new THREE.Plane(new V3(0, -1, 0), BIG); // keeps y below the constant
+    renderer.localClippingEnabled = true;
+    function clipGroup(test, plane) {
+      var inside = [], outside = new Set(), clones = new Map();
+      scene.traverse(function (o) {
+        if (!o.material) return;
+        if (test(o)) inside.push(o);
+        else (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m) { outside.add(m); });
+      });
+      function own(m) {
+        if (!outside.has(m)) { m.clippingPlanes = [plane]; return m; }
+        if (!clones.has(m)) {
+          var c = m.clone(); c.clippingPlanes = [plane];
+          if (heroMats.indexOf(m) >= 0) heroMats.push(c);
+          clones.set(m, c);
+        }
+        return clones.get(m);
+      }
+      inside.forEach(function (o) { o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material); });
+    }
+    clipGroup(inStad, stadPlane);
+    clipGroup(function (o) { for (var p = o; p; p = p.parent) if (cityObjs.indexOf(p) >= 0) return true; return false; }, cityPlane);
+
     // ---------- site years: 1936 rail yards, 1998 Kingdome, 2000 cleared site (blueprint linework) ----------
     var DX = DOME.x, DZ = DOME.z, DR = DOME.R;
     var DH = DOME.top - (GROUND + 10);                 // dome height above its springline
@@ -908,6 +935,7 @@
       fadeMats.forEach(function (m) { m.opacity = 0.75; });
       domeFill.visible = true; wallFill.visible = true; dustMat.opacity = 0;
       wallObj.scale.y = rampObj.scale.y = 1; wallObj.position.y = rampObj.position.y = 0; wallFill.position.y = WALL_TOP;
+      wallObj.visible = rampObj.visible = true;
       beamObjs.forEach(function (b) { b.geometry.setDrawRange(0, Infinity); });
       shGeo.setDrawRange(0, Infinity);
     }
@@ -931,48 +959,83 @@
     // 1936 to 1998: the Kingdome goes up (schematic, not to a dated record). The wall rises, the ribs are raised one after
     // another around the ring and the shell closes behind them. Tower cranes swing and a crew works the site; both
     // leave once the roof is on.
-    var BUILD_T = 6.4, RIB_T0 = 1.6, RIB_SWEEP = 2.7, RIB_GROW = 0.8;
+    var CLEAR_T = 1.6, BUILD_K = 6.4, BUILD_T = CLEAR_T + BUILD_K, RIB_T0 = 1.6, RIB_SWEEP = 2.7, RIB_GROW = 0.8;
     var BUILD_G = new THREE.Group(); BUILD_G.visible = false; scene.add(BUILD_G);
     var buildM = lm(0.75), cranes = [], crew = [];
-    (function () {
-      var H = 100, L = 78;
-      [[0.22, 0.4], [0.80, 2.1], [1.45, 4.0]].forEach(function (cd) { // [azimuth / pi, phase]
-        var az = cd[0] * Math.PI, cx = DX + (DR + 34) * Math.cos(az), cz = DZ + (DR + 34) * Math.sin(az);
-        var g = new THREE.Group(); g.position.set(cx, GROUND, cz); BUILD_G.add(g);
-        var m = [[-2.5, 0, -2.5], [2.5, 0, -2.5], [2.5, 0, -2.5], [2.5, 0, 2.5], [2.5, 0, 2.5], [-2.5, 0, 2.5], [-2.5, 0, 2.5], [-2.5, 0, -2.5]];
-        [-1.5, 1.5].forEach(function (sx) { [-1.5, 1.5].forEach(function (sz) { m.push([sx, 0, sz], [sx, H, sz]); }); });
-        for (var h = 10; h <= H; h += 10) {
-          m.push([-1.5, h, -1.5], [1.5, h, -1.5], [1.5, h, -1.5], [1.5, h, 1.5], [1.5, h, 1.5], [-1.5, h, 1.5], [-1.5, h, 1.5], [-1.5, h, -1.5],
-            [-1.5, h - 10, -1.5], [1.5, h, -1.5], [1.5, h - 10, 1.5], [-1.5, h, 1.5]);
-        }
-        linesOf(m, buildM, g);
-        var jib = new THREE.Group(); jib.position.y = H; g.add(jib);
-        var j = [[-16, 0, 0], [L, 0, 0], [-16, 0, 0], [0, 9, 0], [0, 9, 0], [L, 0, 0], [0, 0, 0], [0, 9, 0],
-          [-16, -3, 0], [-10, -3, 0], [-16, 0, 0], [-16, -3, 0], [-10, 0, 0], [-10, -3, 0]];
-        for (var x = 10; x < L; x += 10) j.push([x, 0, 0], [x, 9 * (1 - x / L), 0]);
-        linesOf(j, buildM, jib);
-        var cable = linesOf([[0, 0, 0], [0, -1, 0]], buildM, jib);
-        var load = linesOf([[-5, 0, 0], [5, 0, 0], [-5, 0, 0], [0, 2.5, 0], [5, 0, 0], [0, 2.5, 0]], buildM, jib); // a roof section on a two-leg sling
-        cranes.push({ g: g, jib: jib, cable: cable, load: load, base: Math.atan2(cz - DZ, DX - cx), ph: cd[1] });
-      });
-      // the crew: worker symbols 13 units tall (far larger than life so they read at site scale), turned to the camera
-      function figure(stride) {
-        var s = stride ? 2.2 : 0.7, a = stride ? 1 : -1;
-        return [[0, 5, 0], [-s, 0, 0], [0, 5, 0], [s, 0, 0], [0, 5, 0], [0, 9.6, 0], [0, 8.8, 0], [-2.4, 6.2 + a * 0.8, 0], [0, 8.8, 0], [2.4, 6.2 - a * 0.8, 0],
-          [-1.2, 10, 0], [1.2, 10, 0], [1.2, 10, 0], [1.2, 12, 0], [1.2, 12, 0], [-1.2, 12, 0], [-1.2, 12, 0], [-1.2, 10, 0], [-1.9, 12, 0], [1.9, 12, 0]];
+    // a tower crane: mast, slewing jib, hook cable and a load on a two-leg sling. Its jib rests pointing at (tx, tz)
+    function makeCrane(parent, cx, cz, H, L, m, tx, tz, ph) {
+      var g = new THREE.Group(); g.position.set(cx, GROUND, cz); parent.add(g);
+      var mm = [[-2.5, 0, -2.5], [2.5, 0, -2.5], [2.5, 0, -2.5], [2.5, 0, 2.5], [2.5, 0, 2.5], [-2.5, 0, 2.5], [-2.5, 0, 2.5], [-2.5, 0, -2.5]];
+      [-1.5, 1.5].forEach(function (sx) { [-1.5, 1.5].forEach(function (sz) { mm.push([sx, 0, sz], [sx, H, sz]); }); });
+      for (var h = 10; h <= H; h += 10) {
+        mm.push([-1.5, h, -1.5], [1.5, h, -1.5], [1.5, h, -1.5], [1.5, h, 1.5], [1.5, h, 1.5], [-1.5, h, 1.5], [-1.5, h, 1.5], [-1.5, h, -1.5],
+          [-1.5, h - 10, -1.5], [1.5, h, -1.5], [1.5, h - 10, 1.5], [-1.5, h, 1.5]);
       }
-      var figs = [linesOf(figure(0), buildM).geometry, linesOf(figure(1), buildM).geometry];
-      function hash(n) { var v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
-      for (var w = 0; w < 24; w++) {
-        var o = new THREE.LineSegments(figs[0], buildM); o.frustumCulled = false; BUILD_G.add(o);
-        var rim = w >= 18;
-        crew.push({ o: o, figs: figs, rim: rim, n: w, ph: hash(w + 1) * 6.283, sp: 0.55 + hash(w + 40) * 0.5,
-          az: rim ? (w - 18) / 6 * Math.PI * 2 : (0.05 + 0.9 * (w / 17)) * Math.PI + (hash(w + 80) - 0.5) * 0.1 }); // the ground crew works the south side, in front of the camera
+      linesOf(mm, m, g);
+      var jib = new THREE.Group(); jib.position.y = H; g.add(jib);
+      var j = [[-16, 0, 0], [L, 0, 0], [-16, 0, 0], [0, 9, 0], [0, 9, 0], [L, 0, 0], [0, 0, 0], [0, 9, 0],
+        [-16, -3, 0], [-10, -3, 0], [-16, 0, 0], [-16, -3, 0], [-10, 0, 0], [-10, -3, 0]];
+      for (var x = 10; x < L; x += 10) j.push([x, 0, 0], [x, 9 * (1 - x / L), 0]);
+      linesOf(j, m, jib);
+      var cable = linesOf([[0, 0, 0], [0, -1, 0]], m, jib);
+      var load = linesOf([[-5, 0, 0], [5, 0, 0], [-5, 0, 0], [0, 2.5, 0], [5, 0, 0], [0, 2.5, 0]], m, jib);
+      return { g: g, jib: jib, cable: cable, load: load, H: H, L: L, base: Math.atan2(cz - tz, tx - cx), ph: ph };
+    }
+    // up: 0 = folded into the ground, 1 = standing. q drives the slewing jib, the trolley and the hook
+    function swingCrane(c, q, up) {
+      c.g.visible = up > 0.02; // folded flat it would still show its jib as a line on the ground
+      c.g.scale.y = Math.max(0.001, up);
+      c.jib.rotation.y = c.base + 0.55 * Math.sin(q * 0.8 + c.ph);
+      var tx = c.L * (0.44 + 0.33 * Math.sin(q * 0.6 + c.ph * 1.7)), len = c.H * (0.38 + 0.24 * Math.sin(q * 1.2 + c.ph));
+      c.cable.position.x = tx; c.cable.scale.y = len; c.load.position.set(tx, -len, 0);
+    }
+    // the crew: worker symbols 13 units tall (far larger than life so they read at site scale), turned to the camera
+    function figure(stride) {
+      var s = stride ? 2.2 : 0.7, a = stride ? 1 : -1;
+      return [[0, 5, 0], [-s, 0, 0], [0, 5, 0], [s, 0, 0], [0, 5, 0], [0, 9.6, 0], [0, 8.8, 0], [-2.4, 6.2 + a * 0.8, 0], [0, 8.8, 0], [2.4, 6.2 - a * 0.8, 0],
+        [-1.2, 10, 0], [1.2, 10, 0], [1.2, 10, 0], [1.2, 12, 0], [1.2, 12, 0], [-1.2, 12, 0], [-1.2, 12, 0], [-1.2, 10, 0], [-1.9, 12, 0], [1.9, 12, 0]];
+    }
+    var figs = [linesOf(figure(0), buildM).geometry, linesOf(figure(1), buildM).geometry];
+    function hash(n) { var v = Math.sin(n * 12.9898) * 43758.5453; return v - Math.floor(v); }
+    function makeCrew(parent, n, m, seed) {
+      var out = [];
+      for (var w = 0; w < n; w++) {
+        var o = new THREE.LineSegments(figs[0], m); o.frustumCulled = false; parent.add(o);
+        out.push({ o: o, n: w, ph: hash(w + 1 + seed) * 6.283, sp: 0.55 + hash(w + 40 + seed) * 0.5, u: hash(w + 80 + seed) });
       }
-    })();
-    function stepBuild(q) {
+      return out;
+    }
+    function poseWorker(c, x, y, z, q, show) {
+      c.o.visible = show;
+      if (!show) return;
+      c.o.position.set(x, y, z);
+      c.o.geometry = figs[((q * 5 + c.n) | 0) % 2];
+      c.o.quaternion.copy(camera.quaternion);
+    }
+    [[0.22, 0.4], [0.80, 2.1], [1.45, 4.0]].forEach(function (cd) { // [azimuth / pi, phase]
+      var az = cd[0] * Math.PI;
+      cranes.push(makeCrane(BUILD_G, DX + (DR + 34) * Math.cos(az), DZ + (DR + 34) * Math.sin(az), 100, 78, buildM, DX, DZ, cd[1]));
+    });
+    crew = makeCrew(BUILD_G, 24, buildM, 0);
+    crew.forEach(function (c, w) {
+      c.rim = w >= 18;
+      c.az = c.rim ? (w - 18) / 6 * Math.PI * 2 : (0.05 + 0.9 * (w / 17)) * Math.PI + (c.u - 0.5) * 0.1; // the ground crew works the south side, in front of the camera
+    });
+    // the rail yards are lifted before anything is built: sheds come down and the tracks are pulled toward the middle
+    var YARD_ZC = (-215 + 150) / 2;
+    function setYard(sc) {
+      var k = Math.max(0.001, sc), Y = SITE_G.yard;
+      Y.scale.set(1, k, k); Y.position.set(0, GROUND * (1 - k), YARD_ZC * (1 - k));
+    }
+    // q seconds since 1936. First the yards are cleared and the city around the site fills in (CLEAR_T), then the
+    // Kingdome is built (BUILD_K): wall, ribs one after another, ring beams, shell.
+    function stepBuild(q0) {
+      var q = Math.max(0, q0 - CLEAR_T);
+      SITE_G.yard.visible = q0 < CLEAR_T; setYard(1 - sstep(0.1, CLEAR_T, q0));
+      cityPlane.constant = q0 > CLEAR_T + 0.8 ? BIG : GROUND + 340 * sstep(0.2, CLEAR_T + 0.8, q0);
       var s = easeOut3((q - 0.3) / 1.3), sy = Math.max(0.001, s), wy = GROUND + (WALL_TOP - GROUND) * sy;
       wallObj.scale.y = rampObj.scale.y = sy; wallObj.position.y = rampObj.position.y = GROUND * (1 - sy);
+      wallObj.visible = rampObj.visible = q0 > CLEAR_T * 0.7;
       wallFill.position.y = wy; wallFill.visible = s > 0.5;
       for (var i = 0; i < N_RIBS; i++) writeRib(i, 0, sstep(0, 1, (q - RIB_T0 - i / N_RIBS * RIB_SWEEP) / RIB_GROW));
       ribGeo.attributes.position.needsUpdate = true;
@@ -982,32 +1045,27 @@
       domeFill.visible = true;
       domeFill.geometry.setDrawRange(0, Math.floor(clamp((q - RIB_T0 - RIB_GROW - 0.25) / RIB_SWEEP, 0, 1) * SH_SEC) * SH_ROW * 6);
       dustMat.opacity = 0;
-      var leave = sstep(BUILD_T - 0.9, BUILD_T - 0.1, q);
-      buildM.opacity = 0.75 * (1 - sstep(BUILD_T - 0.8, BUILD_T - 0.1, q));
-      cranes.forEach(function (c) {
-        c.g.scale.y = Math.max(0.001, easeOut3((q - 0.1) / 0.9) * (1 - leave));
-        c.jib.rotation.y = c.base + 0.55 * Math.sin(q * 0.8 + c.ph);
-        var tx = 34 + 26 * Math.sin(q * 0.6 + c.ph * 1.7), len = 38 + 24 * Math.sin(q * 1.2 + c.ph);
-        c.cable.position.x = tx; c.cable.scale.y = len; c.load.position.set(tx, -len, 0);
-      });
+      var leave = sstep(BUILD_K - 0.9, BUILD_K - 0.1, q);
+      buildM.opacity = 0.75 * sstep(0, 0.5, q0) * (1 - sstep(BUILD_K - 0.8, BUILD_K - 0.1, q));
+      cranes.forEach(function (c) { swingCrane(c, q, easeOut3((q - 0.1) / 0.9) * (1 - leave)); });
       crew.forEach(function (c) {
-        var r = c.rim ? DR + 12 : DR + 24 + 46 * (0.5 + 0.5 * Math.sin(q * c.sp + c.ph));
+        var r = c.rim ? DR + 12 : DR + 24 + 46 * (0.5 + 0.5 * Math.sin(q0 * c.sp + c.ph));
         var az = c.rim ? c.az + q * 0.22 : c.az;
-        c.o.position.set(DX + r * Math.cos(az), c.rim ? wy : GROUND, DZ + r * Math.sin(az));
-        c.o.visible = !c.rim || s > 0.95;
-        c.o.geometry = c.figs[((q * 5 + c.n) | 0) % 2];
-        c.o.quaternion.copy(camera.quaternion);
+        poseWorker(c, DX + r * Math.cos(az), c.rim ? wy : GROUND, DZ + r * Math.sin(az), q0, !c.rim || s > 0.95);
       });
     }
-    function endBuild() { build = null; BUILD_G.visible = false; resetDome(); }
+    function endBuild() { build = null; BUILD_G.visible = false; resetDome(); cityPlane.constant = BIG; SITE_G.yard.visible = false; setYard(1); }
 
-    // 2000: cleared construction site (rubble ring, excavation, two tower cranes)
+    // 2000: cleared construction site (graded pad, rubble line). Its linework has its own material so it can fade in
+    // while the dust settles and out again under the new stadium.
+    var clrM = lm(0.75), clrFill, rubObj;
     (function () {
       var CLR = SITE_G.clear, YL = GROUND + 0.2, X0 = DX - 122, X1 = DX + 110, Z0 = DZ - 104, Z1 = DZ + 108;
-      fillMesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), DEEP, GROUND + 0.05, (X0 + X1) / 2, (Z0 + Z1) / 2, CLR);
+      clrFill = fillMesh(new THREE.PlaneGeometry(X1 - X0, Z1 - Z0).rotateX(-Math.PI / 2), DEEP, GROUND + 0.05, (X0 + X1) / 2, (Z0 + Z1) / 2, CLR);
+      clrFill.material.transparent = true;
       var pts = [[X0, YL, Z0], [X1, YL, Z0], [X1, YL, Z0], [X1, YL, Z1], [X1, YL, Z1], [X0, YL, Z1], [X0, YL, Z1], [X0, YL, Z0]];
       for (var zz = Z0 + 12; zz < Z1; zz += 12) pts.push([X0, YL, zz], [X1, YL, zz]);
-      linesOf(pts, LINE, CLR);
+      linesOf(pts, clrM, CLR);
       // rubble ring: jagged outline around the old footprint
       var rub = [], n = 160, prev = null, first0 = null;
       for (var i = 0; i < n; i++) {
@@ -1017,32 +1075,82 @@
         prev = pt;
       }
       rub.push(prev, first0);
-      linesOf(rub, LINE, CLR);
-      // two tower cranes: mast with square ties, jib and counter-jib
-      function crane(cx0, cz0, dir) {
-        var H = 64, top = GROUND + H, c = [];
-        c.push([cx0 - 2, GROUND, cz0 - 2], [cx0 + 2, GROUND, cz0 - 2], [cx0 + 2, GROUND, cz0 - 2], [cx0 + 2, GROUND, cz0 + 2],
-          [cx0 + 2, GROUND, cz0 + 2], [cx0 - 2, GROUND, cz0 + 2], [cx0 - 2, GROUND, cz0 + 2], [cx0 - 2, GROUND, cz0 - 2]);
-        c.push([cx0, GROUND, cz0], [cx0, top, cz0]);
-        for (var h = 12; h < H; h += 12) {
-          var yy = GROUND + h;
-          c.push([cx0 - 1.2, yy, cz0 - 1.2], [cx0 + 1.2, yy, cz0 - 1.2], [cx0 + 1.2, yy, cz0 - 1.2], [cx0 + 1.2, yy, cz0 + 1.2],
-            [cx0 + 1.2, yy, cz0 + 1.2], [cx0 - 1.2, yy, cz0 + 1.2], [cx0 - 1.2, yy, cz0 + 1.2], [cx0 - 1.2, yy, cz0 - 1.2]);
-        }
-        c.push([cx0, top, cz0], [cx0 + dir * 50, top, cz0], [cx0, top, cz0], [cx0 - dir * 10, top, cz0]);
-        c.push([cx0 - dir * 10, top, cz0], [cx0, top + 6, cz0], [cx0, top + 6, cz0], [cx0 + dir * 50, top, cz0]);
-        return c;
-      }
-      linesOf(crane(DX - 124, DZ + 30, 1).concat(crane(DX + 116, DZ - 70, -1)), LINE, CLR);
+      rubObj = linesOf(rub, clrM, CLR);
     })();
+    // op: how solid the pad and its lines are. rubS: 1 = the full rubble line, 0 = hauled away (it shrinks to the middle)
+    function setClear(op, rubS) {
+      clrM.opacity = 0.75 * op; clrFill.material.opacity = op; clrFill.visible = op > 0.01;
+      var k = Math.max(0.001, rubS);
+      rubObj.scale.set(k, 1, k); rubObj.position.set(DX * (1 - k), 0, DZ * (1 - k));
+    }
+
+    // 2000 to 2002: Lumen Field goes up (schematic, not to a dated record). Two cranes go up on the cleared site as the
+    // dust settles (PREP_T, at the end of the implosion). Then the rubble is hauled off and the stadium is built from
+    // the ground: field slab, seating bowl, roof steel with the arch legs, and last the arch crowns. Two more cranes
+    // and a crew work the site and leave when the arches are closed.
+    var PREP_T = 1.4, IMPLODE_T = 3.4 + PREP_T, LUMEN_T = 7.6, REWIND_T = 1.5;
+    var LUMEN_G = new THREE.Group(); LUMEN_G.visible = false; scene.add(LUMEN_G);
+    var lumenM = lm(0.75), cranes2 = [], crew2 = [];
+    [[-120, -72, 0.3], [120, 62, 2.4], [-120, 74, 4.1], [120, -64, 1.2]].forEach(function (cd) { // x, z, phase: outside the roofs on both sides
+      cranes2.push(makeCrane(LUMEN_G, cd[0], cd[1], 112, 86, lumenM, 0, cd[1] * 0.4, cd[2]));
+    });
+    crew2 = makeCrew(LUMEN_G, 26, lumenM, 200);
+    function restLumen() { // how the site stands in 2000: two cranes up, nobody on site
+      lumenM.opacity = 0.75;
+      cranes2.forEach(function (c, i) { swingCrane(c, 0, i < 2 ? 1 : 0); });
+      crew2.forEach(function (c) { c.o.visible = false; });
+    }
+    restLumen();
+    // the height the work has reached after q seconds: slab, bowl, roof steel, arch crowns
+    function lumenLevel(q) {
+      return GROUND - 1 + 6.6 * sstep(0.5, 1.5, q) + 37 * sstep(1.5, 3.7, q) + 26 * sstep(3.7, 5.3, q) + 32 * sstep(5.3, 6.5, q);
+    }
+    function stepLumen(q) {
+      var lvl = lumenLevel(q);
+      stadPlane.constant = lvl;
+      setClear(1 - sstep(0.4, 1.8, q), 1 - sstep(0, 1.3, q));
+      var leave = sstep(LUMEN_T - 0.9, LUMEN_T - 0.1, q);
+      lumenM.opacity = 0.75 * (1 - sstep(LUMEN_T - 0.8, LUMEN_T - 0.1, q));
+      cranes2.forEach(function (c, i) { swingCrane(c, q, (i < 2 ? 1 : easeOut3((q - 0.2) / 0.9)) * (1 - leave)); });
+      crew2.forEach(function (c, w) {
+        if (w < 8) { // on the field, laying it out, until the bowl closes around them
+          var fx = -28 + 56 * (0.5 + 0.5 * Math.sin(q * c.sp * 0.7 + c.ph)), fz = -52 + 104 * (w / 7);
+          poseWorker(c, fx, 0.4, fz, q, q > 0.9 && q < 4.6);
+        } else {   // around the outside, on the south and the two long sides, walking in and out
+          var az = (0.02 + 0.96 * ((w - 8) / 17)) * Math.PI + (c.u - 0.5) * 0.08, k = 1 + 0.16 * (0.5 + 0.5 * Math.sin(q * c.sp + c.ph));
+          poseWorker(c, 112 * k * Math.cos(az), GROUND, 150 * k * Math.sin(az), q, true);
+        }
+      });
+    }
+    // the last PREP_T seconds of the implosion and the dust: the pad fades in, then two cranes go up
+    function stepPrep(q) {
+      setClear(sstep(1.6, 3.2, q), 1);
+      lumenM.opacity = 0.75;
+      cranes2.forEach(function (c, i) { swingCrane(c, 0, i < 2 ? easeOut3((q - 3.1) / (IMPLODE_T - 3.3)) : 0); });
+      crew2.forEach(function (c) { c.o.visible = false; });
+    }
+    // today back to 1936: the stadium and the city come down to the ground, then the rail yards are laid out
+    function stepRewind(q) {
+      stadPlane.constant = 97 - 103 * sstep(0, 0.9, q);
+      cityPlane.constant = GROUND + 340 * (1 - sstep(0, 1.0, q));
+      SITE_G.yard.visible = q > 0.5; setYard(sstep(0.5, REWIND_T, q));
+    }
+    // back to a still site: every running stage is dropped and everything it moved is put back
+    function resetSite() {
+      implode = lumen = rewind = null;
+      endBuild();
+      stadPlane.constant = cityPlane.constant = BIG;
+      setClear(1, 1); restLumen();
+      STAD.scale.y = 1; STAD.position.y = 0;
+    }
 
     // mutable site state, shared by setVisibility / setSiteYear / update
     function setVisibility(year) {
-      STAD.visible = year === null || year === 2002 || year === 2025;
-      SITE_G.yard.visible = year === 1936;
-      cityObjs.forEach(function (o) { o.visible = year !== 1936; }); // today's massing did not exist in 1936
+      STAD.visible = year === null || year === 2002 || year === 2025 || rewind !== null;
+      SITE_G.yard.visible = year === 1936 && rewind === null;
+      cityObjs.forEach(function (o) { o.visible = year !== 1936 || rewind !== null; }); // today's massing did not exist in 1936
       SITE_G.dome.visible = year === 1998 || implode !== null;
-      SITE_G.clear.visible = year === 2000 && implode === null;
+      SITE_G.clear.visible = LUMEN_G.visible = (year === 2000 && implode === null) || lumen !== null;
       BUILD_G.visible = build !== null;
       if (!STAD.visible && hovered) setHover(null);
     }
@@ -1219,20 +1327,29 @@
       var fd = siteYear !== null ? 0.00012 : 0.00042;
       if (Math.abs(scene.fog.density - fd) > 1e-6) { scene.fog.density += (fd - scene.fog.density) * (1 - Math.exp(-dt * 3)); busy = 2; }
       // site-year animations
+      if (rewind) {
+        var wq = time - rewind.t0;
+        if (wq > REWIND_T) { rewind = null; stadPlane.constant = cityPlane.constant = BIG; setYard(1); setVisibility(siteYear); }
+        else { stepRewind(wq); busy = 2; }
+      }
       if (implode) {
         var q = time - implode.t0;
-        if (q > 3.4) { implode = null; setVisibility(siteYear); }
-        else { stepImplode(q); busy = 2; }
+        if (q > IMPLODE_T) { implode = null; setClear(1, 1); restLumen(); setVisibility(siteYear); }
+        else {
+          if (q <= 3.4) stepImplode(q);
+          SITE_G.dome.visible = q <= 3.4;
+          SITE_G.clear.visible = LUMEN_G.visible = q > 1.5;
+          stepPrep(q); busy = 2;
+        }
       }
       if (build) {
         var bq = time - build.t0;
         if (bq > BUILD_T) endBuild(); else { stepBuild(bq); busy = 2; }
       }
-      if (rise) {
-        var rs = clamp((time - rise.t0) / 1.6, 0, 1), re = easeOut3(rs);
-        STAD.scale.y = Math.max(0.001, re); STAD.position.y = GROUND * (1 - re);
-        if (rs >= 1) { rise = null; STAD.scale.y = 1; STAD.position.y = 0; }
-        busy = 2;
+      if (lumen) {
+        var lq = time - lumen.t0;
+        if (lq > LUMEN_T) { lumen = null; stadPlane.constant = BIG; setClear(1, 1); restLumen(); setVisibility(siteYear); }
+        else { stepLumen(lq); busy = 2; }
       }
       // camera
       cameraTarget();
@@ -1268,26 +1385,38 @@
       anchors['panel-' + p.k] = function () { return tmp.set(0, p.pivot.position.y + 0.15, p.z); };
     });
     function setSiteYear(y) {
-      if (build) endBuild();
-      if (y === null || y === undefined || y === '') {
-        if (siteYear !== null) siteRelax = true;
-        siteYear = null; implode = null; rise = null;
-        STAD.scale.y = 1; STAD.position.y = 0;
+      var prev = siteYear, none = y === null || y === undefined || y === '';
+      if (!none && YEARS.indexOf(+y) < 0) return;
+      resetSite();
+      if (none) {
+        if (prev !== null) siteRelax = true;
+        siteYear = null;
         setVisibility(null); wake(); return;
       }
       y = +y;
-      if (YEARS.indexOf(y) < 0) return;
-      var prev = siteYear;
       siteYear = y; siteStartT = story; siteRelax = true;
-      implode = null; rise = null;
-      if (y === 1998) resetDome();
-      if (y === 1998 && prev === 1936 && !reduced) { build = { t0: time }; stepBuild(0); }
-      if (y === 2000 && prev === 1998 && !reduced) implode = { t0: time };
-      if ((y === 2002 || y === 2025) && prev === 2000 && !reduced) {
-        rise = { t0: time }; STAD.scale.y = 0.001; STAD.position.y = GROUND;
-      } else { STAD.scale.y = 1; STAD.position.y = 0; }
+      if (!reduced) { // going forward one step plays the stage in between; any other jump just shows the year
+        if (y === 1936 && (prev === null || prev === 2002 || prev === 2025)) rewind = { t0: time };
+        if (y === 1998 && prev === 1936) build = { t0: time };
+        if (y === 2000 && prev === 1998) implode = { t0: time };
+        if ((y === 2002 || y === 2025) && prev === 2000) lumen = { t0: time };
+      }
       setVisibility(y);
+      if (rewind) stepRewind(0);
+      if (build) stepBuild(0);
+      if (implode) stepPrep(0);
+      if (lumen) stepLumen(0);
       wake();
+    }
+    // seconds the model takes to get from one site year to the next (0 when it just switches)
+    function siteDur(prev, y) {
+      if (reduced) return 0;
+      y = +y; prev = prev === null || prev === undefined ? null : +prev;
+      if (y === 1936 && (prev === null || prev === 2002 || prev === 2025)) return REWIND_T;
+      if (y === 1998 && prev === 1936) return BUILD_T;
+      if (y === 2000 && prev === 1998) return IMPLODE_T;
+      if ((y === 2002 || y === 2025) && prev === 2000) return LUMEN_T;
+      return 0;
     }
     // site years end when the story moves on (more than 0.25 from where the year was set)
     function setStory(t) {
@@ -1309,6 +1438,7 @@
       onPick: function (fn) { if (typeof fn === 'function') pickFns.push(fn); },
       onHover: function (fn) { if (typeof fn === 'function') hoverFns.push(fn); },
       setSiteYear: setSiteYear,
+      siteDur: siteDur,
       setScoreboard: function (rows, summary) { sheetRows(rows, summary); wake(); },
       anchor: function (name) {
         var f = anchors[name];
